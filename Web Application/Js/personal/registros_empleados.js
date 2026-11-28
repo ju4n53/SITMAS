@@ -87,14 +87,14 @@ const RegistrosEmpleadosModulo = (function () {
                                 <div class="row g-3">
                                     <div class="col-md-6"><label class="form-label fw-bold">Nombre *</label><input type="text" class="form-control" id="edit-nombre" required></div>
                                     <div class="col-md-6"><label class="form-label fw-bold">Apellido *</label><input type="text" class="form-control" id="edit-apellido" required></div>
-                                    <div class="col-md-6"><label class="form-label fw-bold">CUIL *</label><input type="text" class="form-control" id="edit-cuil" required></div>
-                                    <div class="col-md-6"><label class="form-label">Teléfono</label><input type="text" class="form-control" id="edit-telefono"></div>
+                                    <div class="col-md-6"><label class="form-label fw-bold">CUIL *</label><input type="text" class="form-control" id="edit-cuil" inputmode="numeric" pattern="[0-9]{2}-[0-9]{8}-[0-9]" title="Formato: 00-00000000-0" required></div>
+                                    <div class="col-md-6"><label class="form-label">Teléfono</label><input type="text" class="form-control" id="edit-telefono" inputmode="tel" value="+54" pattern="[+]54(?:9?[0-9]{10})?" title="Ingresá el código de área y el número"></div>
                                     <div class="col-md-12"><label class="form-label">Correo Electrónico</label><input type="email" class="form-control" id="edit-email"></div>
-                                    <div class="col-12"><hr class="text-muted"><h6 class="text-secondary fw-bold">Domicilio</h6></div>
+                                    <div class="col-12"><hr class="text-muted"><h6 class="text-secondary fw-bold">Domicilio / Residencia</h6></div>
                                     <div class="col-md-6"><label class="form-label">Calle</label><input type="text" class="form-control" id="edit-calle"></div>
-                                    <div class="col-md-2"><label class="form-label">Nro</label><input type="text" class="form-control" id="edit-numero"></div>
-                                    <div class="col-md-2"><label class="form-label">Piso</label><input type="text" class="form-control" id="edit-piso"></div>
-                                    <div class="col-md-2"><label class="form-label">Dpto</label><input type="text" class="form-control" id="edit-dpto"></div>
+                                    <div class="col-md-2"><label class="form-label">Nro</label><input type="text" class="form-control" id="edit-numero" inputmode="numeric" pattern="[0-9]{1,4}"></div>
+                                    <div class="col-md-2"><label class="form-label">Piso</label><input type="text" class="form-control" id="edit-piso" pattern="[0-9]{1,2}|PB" title="Hasta dos dígitos o PB"></div>
+                                    <div class="col-md-2"><label class="form-label">Dpto</label><input type="text" class="form-control" id="edit-dpto" pattern="\\p{L}+" title="Solo letras"></div>
                                 </div>
                             </form>
                         </div>
@@ -221,6 +221,7 @@ const RegistrosEmpleadosModulo = (function () {
 
     const enlazarEventos = function () {
         const p = $('#contenedor-dinamico-crud-personal');
+        EmpleadoModulo.enlazarFormatoPersonal(p, '#edit-');
 
         // MAGIA DEL KEYUP
         p.off('keyup', '#input-buscar-emp').on('keyup', '#input-buscar-emp', function () {
@@ -284,7 +285,10 @@ const RegistrosEmpleadosModulo = (function () {
         if (!dPer) return;
 
         $('#edit-nombre').val(dPer.Nombre); $('#edit-apellido').val(dPer.Apellido);
-        $('#edit-cuil').val(dPer.Cuil); $('#edit-telefono').val(dPer.Telefono);
+        const cuil = (dPer.Cuil || '').trim().replace(/^(\d{2})(\d{8})(\d)$/, '$1-$2-$3');
+        const telefono = (dPer.Telefono || '').trim();
+        $('#edit-cuil').val(cuil);
+        $('#edit-telefono').val(telefono.startsWith('+') ? telefono : '+54' + telefono);
         $('#edit-email').val(dPer.Email); $('#edit-calle').val(dPer.Calle);
         $('#edit-numero').val(dPer.Numero); $('#edit-piso').val(dPer.Piso);
         $('#edit-dpto').val(dPer.Dpto);
@@ -323,8 +327,8 @@ const RegistrosEmpleadosModulo = (function () {
             Id: estado.editandoId,
             Apellido: $('#edit-apellido').val().trim(),
             Nombre: $('#edit-nombre').val().trim(),
-            Cuil: $('#edit-cuil').val().trim(),
-            Telefono: $('#edit-telefono').val().trim(),
+            Cuil: $('#edit-cuil').val().replace(/-/g, ''),
+            Telefono: $('#edit-telefono').val().replace(/^\+54$/, ''),
             Email: $('#edit-email').val().trim(),
             Calle: $('#edit-calle').val().trim(),
             Numero: $('#edit-numero').val().trim(),

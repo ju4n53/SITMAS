@@ -341,6 +341,22 @@ body {
     padding: 12px;
 }
 
+#contenedor-dinamico-crud-personal .nav-pills {
+    --bs-nav-link-color: var(--emec-azul);
+    --bs-nav-link-hover-color: var(--emec-azul);
+    --bs-nav-pills-link-active-bg: var(--emec-azul);
+}
+
+#contenedor-dinamico-crud-personal h4.text-primary {
+    color: var(--emec-azul) !important;
+}
+
+#contenedor-dinamico-crud-personal .card-header.bg-dark,
+#contenedor-dinamico-crud-personal .table thead.table-dark th {
+    background-color: var(--emec-azul) !important;
+    color: #fff !important;
+}
+
 .table-em-violeta thead th {
     background-color:#daa3ff !important;
     /* Según paleta fondos EMEC[cite: 1] */

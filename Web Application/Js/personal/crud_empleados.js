@@ -29,11 +29,11 @@ const EmpleadoModulo = (function () {
         let htmlEstructura = `
             <div class="d-flex justify-content-between align-items-center mb-4 fade-in">
                 <div>
-                    <h4 class="text-primary m-0 fw-bold"><i class="fas fa-user-plus"></i> Registrar Ingreso</h4>
-                    <small class="text-muted">Formulario de alta del personal</small>
+                    <h4 class="text-primary m-0 fw-bold"><i class="fas fa-user-plus"></i> Alta de personal</h4>
+                    <small class="text-muted">Consultá las últimas incorporaciones o cargá los datos de un empleado.</small>
                 </div>
                 <button class="btn btn-success btn-lg shadow-sm" id="btn-nuevo-empleado">
-                    <i class="fas fa-plus-circle me-1"></i> Registrar Ingreso
+                    <i class="fas fa-plus-circle me-1"></i> Añadir empleado
                 </button>
             </div>
 
@@ -76,14 +76,14 @@ const EmpleadoModulo = (function () {
                                 <div class="row g-3">
                                     <div class="col-md-6"><label class="form-label fw-bold">Nombre *</label><input type="text" class="form-control" id="alta-emp-nombre" required></div>
                                     <div class="col-md-6"><label class="form-label fw-bold">Apellido *</label><input type="text" class="form-control" id="alta-emp-apellido" required></div>
-                                    <div class="col-md-6"><label class="form-label fw-bold">CUIL *</label><input type="text" class="form-control" id="alta-emp-cuil" required></div>
-                                    <div class="col-md-6"><label class="form-label">Teléfono</label><input type="text" class="form-control" id="alta-emp-telefono"></div>
+                                    <div class="col-md-6"><label class="form-label fw-bold">CUIL *</label><input type="text" class="form-control" id="alta-emp-cuil" inputmode="numeric" pattern="[0-9]{2}-[0-9]{8}-[0-9]" title="Formato: 00-00000000-0" required></div>
+                                    <div class="col-md-6"><label class="form-label">Teléfono</label><input type="text" class="form-control" id="alta-emp-telefono" inputmode="tel" value="+54" pattern="[+]54(?:9?[0-9]{10})?" title="Ingresá el código de área y el número"></div>
                                     <div class="col-md-12"><label class="form-label">Correo Electrónico</label><input type="email" class="form-control" id="alta-emp-email"></div>
-                                    <div class="col-12"><hr class="text-muted"><h6 class="text-secondary fw-bold"><i class="fas fa-home me-1"></i> Domicilio Residencia</h6></div>
+                                    <div class="col-12"><hr class="text-muted"><h6 class="text-secondary fw-bold"><i class="fas fa-home me-1"></i> Domicilio / Residencia</h6></div>
                                     <div class="col-md-6"><label class="form-label">Calle</label><input type="text" class="form-control" id="alta-emp-calle"></div>
-                                    <div class="col-md-2"><label class="form-label">Número</label><input type="text" class="form-control" id="alta-emp-numero"></div>
-                                    <div class="col-md-2"><label class="form-label">Piso</label><input type="text" class="form-control" id="alta-emp-piso"></div>
-                                    <div class="col-md-2"><label class="form-label">Dpto</label><input type="text" class="form-control" id="alta-emp-dpto"></div>
+                                    <div class="col-md-2"><label class="form-label">Número</label><input type="text" class="form-control" id="alta-emp-numero" inputmode="numeric" pattern="[0-9]{1,4}"></div>
+                                    <div class="col-md-2"><label class="form-label">Piso</label><input type="text" class="form-control" id="alta-emp-piso" pattern="[0-9]{1,2}|PB" title="Hasta dos dígitos o PB"></div>
+                                    <div class="col-md-2"><label class="form-label">Dpto</label><input type="text" class="form-control" id="alta-emp-dpto" pattern="\\p{L}+" title="Solo letras"></div>
                                 </div>
                             </form>
                         </div>
@@ -152,7 +152,7 @@ const EmpleadoModulo = (function () {
 
             // Tomamos solo los últimos 5 para la vista rápida
             const todos = resLaborales[0] || [];
-            estado.listaLaboralesRecientes = todos.slice(-5).reverse();
+            estado.listaLaboralesRecientes = [...todos].sort((a, b) => b.Id - a.Id).slice(0, 5);
             renderizarRecientes(estado.listaLaboralesRecientes);
         });
     };
@@ -183,8 +183,37 @@ const EmpleadoModulo = (function () {
         $('#tabla-recientes-container').html(html);
     };
 
+    const enlazarFormatoPersonal = function (p, prefijo) {
+        const primeraMayuscula = valor => valor.replace(/^\s*\p{L}/u, inicial => inicial.toUpperCase());
+        const formatos = {
+            nombre: primeraMayuscula,
+            apellido: primeraMayuscula,
+            cuil: valor => {
+                const digitos = valor.replace(/\D/g, "").slice(0, 11);
+                return [digitos.slice(0, 2), digitos.slice(2, 10), digitos.slice(10)].filter(Boolean).join("-");
+            },
+            telefono: valor => "+54" + valor.replace(/^\s*\+\s*(?:5\s*4?)?/, "").replace(/\D/g, "").slice(0, 11),
+            numero: valor => valor.replace(/\D/g, "").slice(0, 4),
+            piso: valor => {
+                const piso = valor.toUpperCase();
+                return /^PB?$/.test(piso) ? piso : piso.replace(/\D/g, "").slice(0, 2);
+            },
+            dpto: valor => valor.replace(/[^\p{L}]/gu, "").toUpperCase()
+        };
+
+        Object.entries(formatos).forEach(([campo, formatear]) => {
+            const input = prefijo + campo;
+            p.off("input", input).on("input", input, function () {
+                const valor = formatear(this.value);
+                if (valor !== this.value) this.value = valor;
+            });
+        });
+    };
+
     const enlazarEventos = function () {
         const p = $('#contenedor-dinamico-crud-personal');
+
+        enlazarFormatoPersonal(p, '#alta-emp-');
 
         p.off('click', '#btn-nuevo-empleado').on('click', '#btn-nuevo-empleado', () => {
             $('#form-empleado-personal-alta')[0].reset();
@@ -228,8 +257,8 @@ const EmpleadoModulo = (function () {
         const data = {
             Apellido: $('#alta-emp-apellido').val().trim(),
             Nombre: $('#alta-emp-nombre').val().trim(),
-            Cuil: $('#alta-emp-cuil').val().trim(),
-            Telefono: $('#alta-emp-telefono').val().trim(),
+            Cuil: $('#alta-emp-cuil').val().replace(/-/g, ''),
+            Telefono: $('#alta-emp-telefono').val().replace(/^\+54$/, ''),
             Email: $('#alta-emp-email').val().trim(),
             Calle: $('#alta-emp-calle').val().trim(),
             Numero: $('#alta-emp-numero').val().trim(),
@@ -271,7 +300,7 @@ const EmpleadoModulo = (function () {
         cargarCatalogosYRecientes(); // Refresca los últimos 5
     };
 
-    return { cargarEn: inicializar };
+    return { cargarEn: inicializar, enlazarFormatoPersonal };
 })();
 
 
